@@ -5,7 +5,10 @@ React + Vite, prerendered to static HTML so search engines read the full page.
 - `npm run dev`: work on the site
 - `npm run build`: create the live site in `dist/`
 
-Before going live, build with the real domain so the canonical link, share image and sitemap are included:
+Netlify builds the site from `main` using `netlify.toml` and fills in the site address by itself. After adding
+a custom domain there, trigger a new deploy so the SEO links use it.
+
+On any other host, build with the real domain so the canonical link, share image and sitemap are included:
 
     # PowerShell
     $env:SITE_URL = "https://your-domain.com"; npm run build

@@ -1,10 +1,10 @@
 // Writes one full HTML page per language into dist (English at /, Kannada at /kn/),
 // with its own title, description, structured data and share tags, plus robots.txt and sitemap.xml.
-// Set SITE_URL (e.g. https://www.example.com) when building for the live domain.
+// The live address comes from Netlify's own URL variable; set SITE_URL to override it or when building elsewhere.
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { business, content, languages, render } from '../dist-ssr/entry-server.js'
 
-const site = (process.env.SITE_URL ?? '').replace(/\/+$/, '')
+const site = (process.env.SITE_URL || (process.env.NETLIFY && process.env.URL) || '').replace(/\/+$/, '')
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
 const codes = { en: 'en-IN', kn: 'kn' }
 const alternates = [...Object.entries(languages), ['x-default', '/']]
