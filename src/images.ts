@@ -15,6 +15,7 @@ export const images = {
     "widths": [
       480,
       900,
+      1080,
       1254
     ]
   },
@@ -194,7 +195,49 @@ export const images = {
       900,
       1261
     ]
+  },
+  "islamic-calligraphy-kaaba-frame": {
+    "w": 1600,
+    "h": 1194,
+    "widths": [
+      480,
+      900,
+      1500
+    ]
+  },
+  "kaaba-sunset-frame": {
+    "w": 794,
+    "h": 794,
+    "widths": [
+      480,
+      794
+    ]
+  },
+  "nida-decore-owner": {
+    "w": 941,
+    "h": 1672,
+    "widths": [
+      480,
+      900
+    ]
+  },
+  "fluted-panel-living-room": {
+    "w": 1024,
+    "h": 1024,
+    "widths": [
+      480,
+      900,
+      1024
+    ]
   }
 } as const
 
 export type ImageName = keyof typeof images
+
+export const photoFiles = (name: ImageName) => {
+  const { widths } = images[name]
+  return {
+    src: `/images/${name}-${widths[widths.length - 1]}.webp`,
+    srcSet: widths.map((x) => `/images/${name}-${x}.webp ${x}w`).join(', '),
+  }
+}

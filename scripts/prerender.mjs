@@ -25,11 +25,13 @@ const schema = (t) => ({
     postalCode: business.pin,
     addressCountry: 'IN',
   },
+  geo: { '@type': 'GeoCoordinates', latitude: business.latitude, longitude: business.longitude },
+  hasMap: business.map,
   areaServed: ['Hosadurga', 'Chitradurga district'],
   sameAs: [business.instagram],
-  makesOffer: t.services.map((s) => ({
+  makesOffer: [...t.services.map((s) => s.title), ...t.range.groups.flatMap((g) => g.items)].map((name) => ({
     '@type': 'Offer',
-    itemOffered: { '@type': 'Service', name: s.title },
+    itemOffered: { '@type': 'Service', name },
   })),
   ...(site && { '@id': `${site}/#business`, url: `${site}/`, image: `${site}/images/nida-decore-share.jpg` }),
 })

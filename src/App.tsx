@@ -2,48 +2,19 @@ import { useContext, useEffect, useRef, useState } from 'react'
 import type { SubmitEvent } from 'react'
 import { business, languages, whatsapp } from './content.ts'
 import type { Lang } from './content.ts'
+import { HeroArches } from './HeroArches.tsx'
 import { images } from './images.ts'
 import type { ImageName } from './images.ts'
 import { LangContext, useText } from './language.ts'
+import { Photo } from './Photo.tsx'
+import { useAutoRow } from './useAutoRow.ts'
 import { useReveal } from './useReveal.ts'
 
 const tel = `tel:${business.phoneIntl}`
 
-function Photo({ name, alt, sizes, eager }: { name: ImageName; alt: string; sizes: string; eager?: boolean }) {
-  const { w, h, widths } = images[name]
-  return (
-    <img
-      src={`/images/${name}-${widths[widths.length - 1]}.webp`}
-      srcSet={widths.map((x) => `/images/${name}-${x}.webp ${x}w`).join(', ')}
-      sizes={sizes}
-      width={w}
-      height={h}
-      alt={alt}
-      loading={eager ? undefined : 'lazy'}
-      fetchPriority={eager ? 'high' : undefined}
-    />
-  )
-}
-
-/** The client's arch monogram, redrawn as a vector. */
+/** The arch monogram, cut out of the client's logo (src/assets/logo-images/logo 2.jpeg). */
 function Mark() {
-  return (
-    <svg className="mark" viewBox="0 0 546 580" aria-hidden="true">
-      <defs>
-        <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#f6ecc0" />
-          <stop offset=".35" stopColor="#cfa92f" />
-          <stop offset=".7" stopColor="#a98518" />
-          <stop offset="1" stopColor="#dcbb4a" />
-        </linearGradient>
-      </defs>
-      <g fill="none" stroke="url(#gold)" strokeWidth="44">
-        <path d="M430 463H512V266A239 239 0 0 0 34 266V463H300" />
-        <path d="M139 562V245L420 545V275" />
-      </g>
-      <circle cx="420" cy="222" r="23" fill="#d8b43a" />
-    </svg>
-  )
+  return <img className="mark" src="/images/nida-decore-mark.webp" width={180} height={192} alt="" loading="lazy" />
 }
 
 function NavLinks() {
@@ -74,22 +45,27 @@ function LangSwitch() {
 
 function Header() {
   const t = useText()
+  const menu = useRef<HTMLElement>(null)
   return (
     <header className="top">
       <a className="brand" href="#home" aria-label={t.home}>
-        <Mark />
-        <span>
-          <b>NIDA</b>
-          <small>DECORE</small>
-        </span>
+        {/* the emblem and lettering of the client's logo, set side by side: stacked, they would be too small to read here */}
+        <img src="/images/nida-decore-logo-wide.webp" width={700} height={208} alt="Nida Decore" />
       </a>
-      <nav aria-label={t.nav.label}>
+      {/* a plain row on wide screens; on narrow ones the menu button opens it as a popover */}
+      <nav id="menu" popover="auto" ref={menu} aria-label={t.nav.label} onClick={() => menu.current?.hidePopover?.()}>
         <NavLinks />
       </nav>
       <LangSwitch />
       <a className="btn gold" href={tel}>
         {t.call} {business.phone}
       </a>
+      <button type="button" className="menu" popoverTarget="menu" aria-label={t.nav.menu}>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 6h18M3 12h18M3 18h18" />
+          <path d="M5 5l14 14M19 5L5 19" />
+        </svg>
+      </button>
     </header>
   )
 }
@@ -113,46 +89,101 @@ function Hero() {
           </a>
         </div>
       </div>
-      <div className="arches">
-        <div className="arch big">
-          <Photo
-            eager
-            name="willow-wallpaper-under-stairs"
-            alt={hero.bigAlt}
-            sizes="(max-width: 900px) 60vw, 440px"
-          />
-        </div>
-        <div className="arch small">
-          <Photo
-            eager
-            name="entrance-tree-relief-wall"
-            alt={hero.smallAlt}
-            sizes="(max-width: 900px) 38vw, 280px"
-          />
-        </div>
-      </div>
+      <HeroArches />
     </section>
   )
 }
 
+/** Cards are 76vw wide (at most 380px) and a little taller, so a wide picture needs a file wider than its card to stay sharp. */
+const cardSizes = (name: ImageName) => {
+  const vw = Math.round(Math.max(76, (84 * images[name].w) / images[name].h))
+  return `(max-width: 500px) ${vw}vw, ${vw * 5}px`
+}
+
 function Services() {
-  const { services, servicesHead } = useText()
+  const { services, servicesHead, workHead } = useText()
+  const { row, go, isShown } = useAutoRow<HTMLDivElement>()
   return (
     <section className="band services" id="services">
       <div className="head">
         <h2>{servicesHead.title}</h2>
         <p>{servicesHead.text}</p>
       </div>
-      <div className="service-grid">
+      <div className="service-grid" ref={row}>
         {services.map((s) => (
           <article key={s.title}>
-            <Photo name={s.image} alt={s.alt} sizes="(max-width: 700px) 92vw, (max-width: 1100px) 46vw, 700px" />
+            <Photo name={s.image} alt={s.alt} sizes={cardSizes(s.image)} />
             <h3>{s.title}</h3>
             <p>{s.text}</p>
           </article>
         ))}
       </div>
+      <div className="row-nav">
+        <div aria-hidden="true">
+          {services.map((s, i) => (
+            <i key={s.title} className={isShown(i) ? 'on' : undefined} />
+          ))}
+        </div>
+        <button type="button" aria-label={workHead.previous} onClick={() => go(-1)}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M15 5l-7 7 7 7" />
+          </svg>
+        </button>
+        <button type="button" aria-label={workHead.next} onClick={() => go(1)}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 5l7 7-7 7" />
+          </svg>
+        </button>
+      </div>
       <p className="note">{servicesHead.note}</p>
+    </section>
+  )
+}
+
+function Range() {
+  const { range } = useText()
+  return (
+    <section className="band range">
+      <div className="head">
+        <h2>{range.title}</h2>
+        <p>{range.text}</p>
+      </div>
+      <div className="range-grid">
+        {range.groups.map((g) => (
+          <div key={g.title}>
+            <h3>{g.title}</h3>
+            <ul>
+              {g.items.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+function Art() {
+  const { art } = useText()
+  return (
+    <section className="band art">
+      <div className="head">
+        <h2>{art.title}</h2>
+        <p>{art.text}</p>
+      </div>
+      <div className="art-grid">
+        {art.photos.map((p) => (
+          <figure key={p.image}>
+            <Photo name={p.image} alt={p.caption} sizes="(max-width: 600px) 92vw, 700px" />
+            <figcaption>{p.caption}</figcaption>
+          </figure>
+        ))}
+      </div>
+      <p className="note">{art.note}</p>
+      <a className="btn gold" href={whatsapp(art.message)} target="_blank" rel="noopener">
+        {art.button}
+      </a>
     </section>
   )
 }
@@ -196,6 +227,7 @@ function Work() {
   const { work, workHead } = useText()
   const dialog = useRef<HTMLDialogElement>(null)
   const [open, setOpen] = useState<number | null>(null)
+  const touchX = useRef<number | null>(null)
   const move = (by: number) => setOpen((i) => (i === null ? i : (i + by + work.length) % work.length))
 
   useEffect(() => {
@@ -229,6 +261,14 @@ function Work() {
         onKeyDown={(e) => {
           if (e.key === 'ArrowRight') move(1)
           if (e.key === 'ArrowLeft') move(-1)
+        }}
+        onTouchStart={(e) => {
+          touchX.current = e.touches.length === 1 ? e.touches[0].clientX : null
+        }}
+        onTouchEnd={(e) => {
+          const by = touchX.current === null ? 0 : e.changedTouches[0].clientX - touchX.current
+          touchX.current = null
+          if (Math.abs(by) > 50) move(by < 0 ? 1 : -1)
         }}
       >
         {open !== null && (
@@ -307,6 +347,33 @@ function Process() {
   )
 }
 
+function Owner() {
+  const { owner, hero, call } = useText()
+  return (
+    <section className="band owner">
+      <h2>{owner.title}</h2>
+      <div className="arch film">
+        <Photo name="nida-decore-owner" alt={owner.alt} sizes="(max-width: 800px) 250px, 360px" />
+      </div>
+      <div>
+        <div>
+          <h3>{owner.name}</h3>
+          <p>{owner.role}</p>
+        </div>
+        <p className="lead">{owner.text}</p>
+        <div className="actions">
+          <a className="btn dark" href={tel}>
+            {call} {business.phone}
+          </a>
+          <a className="btn line" href={whatsapp(hero.message)} target="_blank" rel="noopener">
+            {hero.send}
+          </a>
+        </div>
+      </div>
+    </section>
+  )
+}
+
 function Contact() {
   const { contact, services } = useText()
   const send = (e: SubmitEvent<HTMLFormElement>) => {
@@ -359,6 +426,9 @@ function Contact() {
             {services.map((s) => (
               <option key={s.title}>{s.title}</option>
             ))}
+            {contact.more.map((title) => (
+              <option key={title}>{title}</option>
+            ))}
             <option>{contact.other}</option>
           </select>
         </label>
@@ -387,10 +457,13 @@ function Page() {
       <main id="main">
         <Hero />
         <Services />
+        <Range />
+        <Art />
         <Install />
         <Work />
         <Desk />
         <Process />
+        <Owner />
         <Contact />
       </main>
       <footer>
@@ -406,8 +479,16 @@ function Page() {
         <LangSwitch />
       </footer>
       <div className="callbar">
-        <a href={tel}>{t.call}</a>
+        <a href={tel}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02z" />
+          </svg>
+          {t.call}
+        </a>
         <a href={whatsapp(t.hero.message)} target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
+          </svg>
           WhatsApp
         </a>
       </div>

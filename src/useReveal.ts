@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 
 const targets =
-  '.head, .service-grid article, .film, .install > div:last-child, .gallery button, .desk-grid figure, .process h2, .process li, details, .contact > *'
+  '.head, .service-grid article, .range-grid > div, .art-grid figure, .film, :is(.install, .owner) > div:last-child, .owner h2, .gallery button, .desk-grid figure, .process h2, .process li, details, .contact > *'
 
 /**
  * Plays an entrance once as each block scrolls into view (styles: [data-wait] in index.css).

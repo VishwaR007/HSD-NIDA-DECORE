@@ -15,8 +15,14 @@ const app = (
 )
 
 // Production pages are prerendered (scripts/prerender.mjs); the dev server starts empty.
-if (root.firstElementChild) hydrateRoot(root, app)
-else {
+if (root.firstElementChild) {
+  // While the splash screen (index.html) draws the logo, hold back so it stays smooth; its shine ends just before it lifts.
+  // Skipping it, or not showing it at all, starts the page at once.
+  const start = () => hydrateRoot(root, app)
+  const shine = document.querySelector('#splash .shine i')?.getAnimations()[0]
+  if (shine) shine.finished.then(start, start)
+  else start()
+} else {
   document.documentElement.lang = lang === 'kn' ? 'kn' : 'en-IN'
   document.title = content[lang].meta.title
   createRoot(root).render(app)
